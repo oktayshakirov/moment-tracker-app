@@ -1,4 +1,8 @@
-import { intervalToDuration } from "date-fns";
+import {
+  differenceInMonths,
+  differenceInYears,
+  intervalToDuration,
+} from "date-fns";
 import type { DisplayUnit, Moment, MomentMode } from "./moment";
 
 /** Past or present target → count up (since); future → countdown (until). */
@@ -34,7 +38,10 @@ export function formatSinceUntilLabel(
 
 export type FixedDisplayUnit = Exclude<DisplayUnit, "auto">;
 
-export function formatDisplayUnit(ms: number, unit: FixedDisplayUnit): string {
+function formatDisplayUnit(
+  ms: number,
+  unit: Exclude<FixedDisplayUnit, "months" | "years">,
+): string {
   const abs = Math.abs(ms);
   const sec = abs / 1000;
   const sign = ms < 0 ? "−" : "";
@@ -51,10 +58,6 @@ export function formatDisplayUnit(ms: number, unit: FixedDisplayUnit): string {
       return n(sec / 86400);
     case "weeks":
       return n(sec / (86400 * 7));
-    case "months":
-      return n(sec / (86400 * 30.4375));
-    case "years":
-      return n(sec / (86400 * 365.25));
     default: {
       const _exhaustive: never = unit;
       return _exhaustive;
@@ -175,6 +178,23 @@ export function formatDurationRows(m: Moment, now: Date = new Date()): DurationR
   return rows;
 }
 
+/**
+ * The span between a moment and now, in one fixed unit. Months and years differ
+ * in length, so they are counted on the calendar: an average length would show
+ * "0 yrs" on a first anniversary.
+ */
+export function formatMomentInUnit(
+  m: Moment,
+  now: Date,
+  unit: FixedDisplayUnit,
+): string {
+  if (unit === "months" || unit === "years") {
+    const count = unit === "months" ? differenceInMonths : differenceInYears;
+    return Math.abs(count(parseMomentDate(m), now)).toLocaleString();
+  }
+  return formatDisplayUnit(getMomentDeltaMs(m, now), unit);
+}
+
 /** Primary line for list/detail: compound words when auto, else numeric value only. */
 export function formatMomentPrimaryDisplay(
   m: Moment,
@@ -184,7 +204,7 @@ export function formatMomentPrimaryDisplay(
   if (m.displayUnit === "auto") {
     return formatAutoCompoundDuration(m, now, variant);
   }
-  return formatDisplayUnit(getMomentDeltaMs(m, now), m.displayUnit);
+  return formatMomentInUnit(m, now, m.displayUnit);
 }
 
 /** Short label for fixed units; `null` when automatic (label is embedded in primary). */

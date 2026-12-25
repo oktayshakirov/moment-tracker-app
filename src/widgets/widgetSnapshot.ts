@@ -1,9 +1,8 @@
 import type { Moment } from "@/features/moments/domain/moment";
 import {
-  formatDisplayUnit,
+  formatMomentInUnit,
   formatDurationRows,
   formatSinceUntilLabel,
-  getMomentDeltaMs,
 } from "@/features/moments/domain/momentFormatters";
 
 import { WIDGET_PLACEHOLDER_HINT_ANDROID } from "./widgetConstants";
@@ -111,7 +110,7 @@ export function buildWidgetSnapshot(
         .join(", ");
     }
   } else {
-    const raw = formatDisplayUnit(getMomentDeltaMs(moment, now), effectiveUnit);
+    const raw = formatMomentInUnit(moment, now, effectiveUnit);
     // Never show "0 minutes" — round up to a meaningful "1".
     primary = effectiveUnit === "minutes" && raw === "0" ? "1" : raw;
     primaryUnit = FIXED_UNIT_LABELS[effectiveUnit] ?? "";

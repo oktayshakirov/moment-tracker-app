@@ -52,12 +52,11 @@ function subtractOffset(
  * target date that is still in the future relative to `from`.
  */
 function nextAnniversary(target: Date, from: Date): Date {
-  let next = new Date(target.getTime());
-  next.setFullYear(from.getFullYear());
-  while (next.getTime() <= from.getTime()) {
-    next = addYears(next, 1);
-  }
-  return next;
+  // Always counted from the original date: 29 February becomes 28 February in
+  // normal years (as the milestones do) and stays the 29th in leap years.
+  let years = Math.max(0, from.getFullYear() - target.getFullYear());
+  while (addYears(target, years).getTime() <= from.getTime()) years += 1;
+  return addYears(target, years);
 }
 
 /**
@@ -82,7 +81,7 @@ export function computeReminderTrigger(
     for (let i = 0; i < 2; i++) {
       const fire = subtractOffset(anniversary, reminder.value, reminder.unit);
       if (fire.getTime() > now.getTime()) return { type: "date", date: fire };
-      anniversary = addYears(anniversary, 1);
+      anniversary = nextAnniversary(target, anniversary);
     }
     return null;
   }

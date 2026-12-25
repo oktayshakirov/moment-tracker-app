@@ -24,10 +24,9 @@ import { radii, space, typography, type Theme } from "@/shared/theme/tokens";
 import { useContentPadding, useIsTablet } from "@/shared/ui/tablet";
 import type { Moment } from "../domain/moment";
 import {
-  formatDisplayUnit,
+  formatMomentInUnit,
   formatDurationRows,
   formatSinceUntilLabel,
-  getMomentDeltaMs,
   getTickerIntervalMs,
   type FixedDisplayUnit,
 } from "../domain/momentFormatters";
@@ -460,13 +459,12 @@ function UnitCarousel({
 }) {
   const valueStyle = [styles.rowValue, isTablet && styles.rowValueTablet];
   const unitStyle = [styles.rowUnit, isTablet && styles.rowUnitTablet];
-  const deltaMs = getMomentDeltaMs(moment, now);
   const [compoundHeight, setCompoundHeight] = useState<number | null>(null);
 
   const views: CarouselView[] = [
     { kind: "compound" },
     ...BREAKDOWN_UNITS.filter(
-      ({ unit }) => formatDisplayUnit(deltaMs, unit) !== "0",
+      ({ unit }) => formatMomentInUnit(moment, now, unit) !== "0",
     ).map((u) => ({ kind: "unit" as const, ...u })),
   ];
 
@@ -505,7 +503,7 @@ function UnitCarousel({
         ) : (
           <View style={ucStyles.singleUnit}>
             <Text style={valueStyle} numberOfLines={1} adjustsFontSizeToFit>
-              {formatDisplayUnit(deltaMs, current.unit)}
+              {formatMomentInUnit(moment, now, current.unit)}
             </Text>
             <Text style={unitStyle}>{current.label}</Text>
           </View>

@@ -78,9 +78,9 @@ export class MomentRepository {
     return r ? mapRow(r) : null;
   }
 
-  async listByCategory(): Promise<Map<string, Moment[]>> {
+  async listByCategory(): Promise<Map<string | null, Moment[]>> {
     const moments = await this.listAll();
-    const map = new Map<string, Moment[]>();
+    const map = new Map<string | null, Moment[]>();
     for (const m of moments) {
       const list = map.get(m.categoryId) ?? [];
       list.push(m);
