@@ -11,11 +11,11 @@ Whether you are counting down to a big day, tracking how long something has last
 ![Moment Keeper — Countdown & Elapsed Time Tracker](https://oktayshakirov.com/assets/images/projects/moment-tracker.webp "Moment Keeper")
 
 <p align="center">
-  <a href="">
+  <a href="https://play.google.com/store/apps/details?id=com.shadev.momenttracker">
     ➥ Get it on Google Play
   </a>
    ·
-  <a href="">
+  <a href="https://apps.apple.com/de/app/moment-tracker-life-events/id6777827650?l=en-GB">
     ➥ Download on the App Store
   </a>
 </p>
@@ -38,7 +38,6 @@ After downloading the project, install the prerequisites below. Then you can run
 ### 🔧 Install prerequisites (once for a machine)
 
 - **Node.js:** [Install Node.js](https://nodejs.org/en/download/) [Recommended LTS version]
-- **Expo CLI:** `npm install -g expo-cli` (optional, but recommended)
 - **Android Studio:** [Install Android Studio](https://developer.android.com/studio) (for Android development)
 - **Xcode:** [Install Xcode](https://developer.apple.com/xcode/) (for iOS development, macOS only)
 
@@ -57,50 +56,30 @@ Set `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY` in `.env` if you want Unsplash background 
 - Install dependencies
 
 ```sh
-# Using npm
-npm install
-
-# OR using Yarn
 yarn install
 ```
 
 - Start Metro bundler
 
 ```sh
-# Using npm
-npm start
-
-# OR using Yarn
 yarn start
 ```
 
 - Run on Android
 
 ```sh
-# Using npm
-npm run android
-
-# OR using Yarn
 yarn android
 ```
 
 - Run on iOS (macOS only)
 
 ```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
 yarn ios
 ```
 
 - Run on Web
 
 ```sh
-# Using npm
-npm run web
-
-# OR using Yarn
 yarn web
 ```
 
@@ -195,13 +174,22 @@ src/
 - **react-native-android-widget** — Android home screen widgets
 - **WidgetKit** (iOS) — Native widget extension in `ios/MomentKeeperWidget`
 
+## Checks
+
+```sh
+yarn typecheck
+yarn test
+```
+
+Both run on every push through GitHub Actions.
+
 ## Troubleshooting
 
 If the setup steps above fail, see the [Expo Troubleshooting](https://docs.expo.dev/troubleshooting/clear-cache/) page or [React Native Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
 
 Common issues:
 
-- **Metro bundler cache**: Clear with `expo start -c` or `npm start -- --reset-cache`
+- **Metro bundler cache**: Clear with `expo start -c` or `yarn start --reset-cache`
 - **Node modules**: Delete `node_modules` and lockfile, then reinstall
 - **iOS widgets not updating**: Rebuild the native app (`yarn ios`) so `WidgetSnapshotBridge` is linked
 - **Unsplash backgrounds**: Ensure `EXPO_PUBLIC_UNSPLASH_ACCESS_KEY` is set in `.env` and restart Metro
