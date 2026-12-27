@@ -28,7 +28,7 @@ Whether you are counting down to a big day, tracking how long something has last
 - 📐 **Display units** — Auto or fixed units from seconds through years
 - 🏠 **Home screen widgets** — Pin any moment on iOS (WidgetKit) and Android
 - 📋 **Organized list** — Sectioned home screen with swipe actions and pull-to-refresh
-- 🔗 **Deep linking** — Open moments via `timekeeper://` URLs
+- 🔗 **Deep linking** — Open moments via `momenttracker://` URLs
 - 📱 **Cross-platform** — Native experience on Android and iOS
 
 ## ⚙️ Installation
@@ -158,9 +158,9 @@ src/
 
 | Route           | URL                             |
 | --------------- | ------------------------------- |
-| Home            | `timekeeper://`                 |
-| Moment detail   | `timekeeper://moment/:momentId` |
-| New / edit form | `timekeeper://moment-form`      |
+| Home            | `momenttracker://`                 |
+| Moment detail   | `momenttracker://moment/:momentId` |
+| New / edit form | `momenttracker://moment-form`      |
 
 ## 🛠️ Tech Stack
 

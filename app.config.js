@@ -40,7 +40,6 @@ module.exports = {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       permissions: [
-        "android.permission.RECORD_AUDIO",
         "com.google.android.gms.permission.AD_ID",
       ],
       package: "com.shadev.momenttracker",
@@ -73,6 +72,7 @@ module.exports = {
         {
           photosPermission:
             "Allow Moment Tracker to use photos for your moment backgrounds.",
+          microphonePermission: false,
         },
       ],
       "expo-font",
@@ -90,7 +90,8 @@ module.exports = {
               targetCellWidth: 2,
               targetCellHeight: 2,
               resizeMode: "none",
-              updatePeriodMillis: 0,
+              // 30 minutes, the shortest Android allows
+              updatePeriodMillis: 1800000,
               widgetFeatures: "reconfigurable|configuration_optional",
             },
             {
@@ -104,7 +105,8 @@ module.exports = {
               targetCellWidth: 4,
               targetCellHeight: 2,
               resizeMode: "none",
-              updatePeriodMillis: 0,
+              // 30 minutes, the shortest Android allows
+              updatePeriodMillis: 1800000,
               widgetFeatures: "reconfigurable|configuration_optional",
             },
           ],

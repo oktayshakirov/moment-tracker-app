@@ -38,14 +38,12 @@ struct PreviewWidgetView: View {
     Group {
       if entry.locked {
         lockedContent
-      } else if entry.configured, let url = entry.widgetURL {
-        Link(destination: url) {
-          widgetContent
-        }
       } else {
         widgetContent
       }
     }
+    // Not a Link: those do not work in the small widget.
+    .widgetURL(entry.locked ? nil : entry.widgetURL)
     .widgetContainerBackground {
       if entry.locked {
         accent

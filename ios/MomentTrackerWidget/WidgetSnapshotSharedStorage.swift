@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 /// Reads/writes widget data in the App Group shared container.
 enum WidgetSnapshotSharedStorage {
@@ -19,8 +20,23 @@ enum WidgetSnapshotSharedStorage {
 
   /// True when a free user has more widgets than the free plan allows; the
   /// widget then renders an upgrade notice instead of moment data.
-  static func widgetsLocked() -> Bool {
-    sharedDefaults?.bool(forKey: "widgetsLocked") ?? false
+  ///
+  /// Only widgets with a chosen moment count. The system can keep reporting the
+  /// empty widget from before the choice, so counting all of them would lock
+  /// somebody's only widget. Unknown (app not opened yet, or no answer from the
+  /// system) means not locked.
+  static func widgetsLocked() async -> Bool {
+    guard sharedDefaults?.object(forKey: "isPro") as? Bool == false else { return false }
+    let configured: Int = await withCheckedContinuation { continuation in
+      WidgetCenter.shared.getCurrentConfigurations { result in
+        let widgets = (try? result.get()) ?? []
+        continuation.resume(returning: widgets.filter {
+          $0.kind == widgetKind
+            && $0.widgetConfigurationIntent(of: WidgetMomentConfigurationIntent.self)?.moment != nil
+        }.count)
+      }
+    }
+    return configured > 1
   }
 
   static var catalogFileURL: URL? {

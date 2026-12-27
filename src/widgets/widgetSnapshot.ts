@@ -1,8 +1,10 @@
-import type { Moment } from "@/features/moments/domain/moment";
+import type { DisplayUnit, Moment } from "@/features/moments/domain/moment";
 import {
   formatMomentInUnit,
+  formatMomentUnitName,
   formatDurationRows,
   formatSinceUntilLabel,
+  type CountableMoment,
 } from "@/features/moments/domain/momentFormatters";
 
 import { WIDGET_PLACEHOLDER_HINT_ANDROID } from "./widgetConstants";
@@ -15,6 +17,12 @@ export type WidgetSnapshot = {
   primaryUnit: string;
   subLabel: string;
   sinceUntil: string;
+  /**
+   * What the numbers above are counted from. The widget counts again with these
+   * while the app is closed. Snapshots from version 1.0.0 do not have them.
+   */
+  targetDateTime?: string | null;
+  displayUnit?: DisplayUnit | null;
   backgroundColor: string;
   /** iOS: filename of the widget image inside the App Group container. */
   backgroundImageName: string | null;
@@ -52,17 +60,7 @@ export function buildPlaceholderPayload(): WidgetPayload {
   };
 }
 
-const FIXED_UNIT_LABELS: Record<string, string> = {
-  seconds: "Seconds",
-  minutes: "Minutes",
-  hours: "Hours",
-  days: "Days",
-  weeks: "Weeks",
-  months: "Months",
-  years: "Years",
-};
-
-function widgetRefreshSeconds(moment: Moment, now: Date): number {
+function widgetRefreshSeconds(moment: CountableMoment, now: Date): number {
   const isAuto = moment.displayUnit === "auto";
   if (isAuto) {
     const target = new Date(moment.targetDateTime);
@@ -79,55 +77,90 @@ function widgetRefreshSeconds(moment: Moment, now: Date): number {
   }
 }
 
+type WidgetText = Pick<
+  WidgetSnapshot,
+  "primary" | "primaryUnit" | "subLabel" | "sinceUntil"
+>;
+
+/** The counted texts. Same rules in ios/MomentTrackerWidget/MomentClock.swift. */
+export function buildWidgetText(
+  moment: CountableMoment,
+  now: Date = new Date(),
+): WidgetText {
+  const sinceUntil = formatSinceUntilLabel(moment, now);
+  // Widgets refresh at most about once a minute, so seconds would always look
+  // stale. Minutes is the smallest unit shown; seconds stay in the app only.
+  const unit =
+    moment.displayUnit === "seconds" ? "minutes" : moment.displayUnit;
+  // Never show "0 minutes" — round up to a meaningful "1".
+  const atLeastOneMinute = {
+    primary: "1",
+    primaryUnit: "Minute",
+    subLabel: "",
+    sinceUntil,
+  };
+
+  if (unit === "auto") {
+    const rows = formatDurationRows(moment, now, [
+      "years",
+      "months",
+      "weeks",
+      "days",
+      "hours",
+      "minutes",
+    ]);
+    if (rows.length === 0) return atLeastOneMinute;
+    return {
+      primary: rows[0].value,
+      primaryUnit: rows[0].unit,
+      subLabel: rows
+        .slice(1, 3)
+        .map((r) => `${r.value} ${r.unit.toLowerCase()}`)
+        .join(", "),
+      sinceUntil,
+    };
+  }
+
+  const primary = formatMomentInUnit(moment, now, unit);
+  if (unit === "minutes" && primary === "0") return atLeastOneMinute;
+  return {
+    primary,
+    primaryUnit: formatMomentUnitName(moment, now, unit),
+    subLabel: "",
+    sinceUntil,
+  };
+}
+
 export function buildWidgetSnapshot(
   moment: Moment,
   now: Date = new Date(),
 ): WidgetSnapshot {
-  // Widgets refresh at most about once a minute, so seconds would always look
-  // stale. Minutes is the smallest unit shown; seconds stay in the app only.
-  const effectiveUnit =
-    moment.displayUnit === "seconds" ? "minutes" : moment.displayUnit;
-  const isAuto = effectiveUnit === "auto";
-
-  let primary: string;
-  let primaryUnit: string;
-  let subLabel: string;
-
-  if (isAuto) {
-    const rows = formatDurationRows(moment, now).filter(
-      (r) => r.unit !== "Seconds",
-    );
-    if (rows.length === 0) {
-      primary = "1";
-      primaryUnit = "Minutes";
-      subLabel = "";
-    } else {
-      primary = rows[0].value;
-      primaryUnit = rows[0].unit;
-      subLabel = rows
-        .slice(1, 3)
-        .map((r) => `${r.value} ${r.unit.toLowerCase()}`)
-        .join(", ");
-    }
-  } else {
-    const raw = formatMomentInUnit(moment, now, effectiveUnit);
-    // Never show "0 minutes" — round up to a meaningful "1".
-    primary = effectiveUnit === "minutes" && raw === "0" ? "1" : raw;
-    primaryUnit = FIXED_UNIT_LABELS[effectiveUnit] ?? "";
-    subLabel = "";
-  }
-
   return {
     title: moment.title,
-    primary,
-    primaryUnit,
-    subLabel,
-    sinceUntil: formatSinceUntilLabel(moment, now),
+    ...buildWidgetText(moment, now),
+    targetDateTime: moment.targetDateTime,
+    displayUnit: moment.displayUnit,
     backgroundColor: moment.accentColor,
     backgroundImageName: null,
     backgroundImageUri: null,
     backgroundImageAspect: null,
     refreshIntervalSeconds: widgetRefreshSeconds(moment, now),
+  };
+}
+
+/** Counts a stored snapshot again, for a widget that is drawn without the app. */
+export function recountPayload(
+  payload: WidgetPayload,
+  now: Date = new Date(),
+): WidgetPayload {
+  const { targetDateTime, displayUnit } = payload.snapshot;
+  if (!targetDateTime || !displayUnit) return payload;
+  return {
+    ...payload,
+    snapshot: {
+      ...payload.snapshot,
+      ...buildWidgetText({ targetDateTime, displayUnit }, now),
+    },
   };
 }
 

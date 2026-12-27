@@ -17,6 +17,6 @@
     android:configure="com.shadev.momenttracker.WidgetConfigurationActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"
 
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen">
 </appwidget-provider>

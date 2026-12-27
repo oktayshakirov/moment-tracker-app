@@ -4,6 +4,7 @@ import { getWidgetMomentId } from "./widgetBindingStore";
 import { renderWidgetTree } from "./previewWidgetRender";
 import {
   buildPlaceholderPayload,
+  recountPayload,
   type WidgetPayload,
 } from "./widgetSnapshot";
 import { loadMomentSnapshot } from "./widgetSnapshotStore";
@@ -41,5 +42,6 @@ export async function loadPayloadForWidgetTask(
   if (!momentId) {
     return buildPlaceholderPayload();
   }
-  return (await loadMomentSnapshot(momentId)) ?? buildPlaceholderPayload();
+  const payload = await loadMomentSnapshot(momentId);
+  return payload ? recountPayload(payload) : buildPlaceholderPayload();
 }

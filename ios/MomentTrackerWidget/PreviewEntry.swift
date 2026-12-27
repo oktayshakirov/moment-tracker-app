@@ -12,7 +12,6 @@ struct PreviewEntry: TimelineEntry {
   let sinceUntil: String
   let backgroundColor: String
   let backgroundImageName: String?
-  let refreshIntervalSeconds: Int
   /// When true the free-tier widget limit is exceeded; show an upgrade notice.
   var locked: Bool = false
 

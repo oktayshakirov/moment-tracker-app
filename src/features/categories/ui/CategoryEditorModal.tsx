@@ -72,16 +72,23 @@ export function CategoryEditorModal({
   const actionLabel = mode === "create" ? "Add category" : "Save changes";
 
   return (
-    <Modal visible={visible} animationType="fade" transparent>
+    <Modal
+      visible={visible}
+      animationType="fade"
+      transparent
+      onRequestClose={onClose}
+    >
       <Pressable
+        accessible={false}
         style={[styles.backdrop, { backgroundColor: theme.bg }]}
         onPress={onClose}
       >
         <Pressable
+          accessible={false}
           style={[styles.sheet, { backgroundColor: theme.bgElevated }]}
           onPress={Keyboard.dismiss}
         >
-          <Pressable onPress={(e) => e.stopPropagation()}>
+          <Pressable accessible={false} onPress={(e) => e.stopPropagation()}>
             <View style={styles.headingRow}>
               <Text style={[styles.heading, { color: theme.text }]}>
                 {heading}

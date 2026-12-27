@@ -25,6 +25,7 @@ import { useContentPadding, useIsTablet } from "@/shared/ui/tablet";
 import type { Moment } from "../domain/moment";
 import {
   formatMomentInUnit,
+  formatMomentUnitName,
   formatDurationRows,
   formatSinceUntilLabel,
   getTickerIntervalMs,
@@ -74,7 +75,7 @@ export function MomentDetailScreen({
   );
 
   const rows = moment ? formatDurationRows(moment, now) : [];
-  const hasSecondsRow = rows.some((r) => r.unit === "Seconds");
+  const hasSecondsRow = rows.some((r) => r.unit.startsWith("Second"));
   const sinceUntil = moment ? formatSinceUntilLabel(moment, now) : "Since";
   const eventDateText = moment
     ? format(new Date(moment.targetDateTime), "MMMM d, yyyy • h:mm a")
@@ -505,7 +506,9 @@ function UnitCarousel({
             <Text style={valueStyle} numberOfLines={1} adjustsFontSizeToFit>
               {formatMomentInUnit(moment, now, current.unit)}
             </Text>
-            <Text style={unitStyle}>{current.label}</Text>
+            <Text style={unitStyle}>
+              {formatMomentUnitName(moment, now, current.unit)}
+            </Text>
           </View>
         )}
       </Animated.View>

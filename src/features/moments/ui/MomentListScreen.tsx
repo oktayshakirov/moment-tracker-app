@@ -302,13 +302,20 @@ export function MomentListScreen({ navigation }: HomeScreenProps) {
         />
       </View>
 
-      <Modal visible={showSortModal} animationType="fade" transparent>
+      <Modal
+        visible={showSortModal}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setShowSortModal(false)}
+      >
         <Pressable
+          accessible={false}
           style={[styles.sortBackdrop, { backgroundColor: theme.overlay }]}
           onPress={() => setShowSortModal(false)}
         >
           <Pressable
             style={[styles.sortSheet, { backgroundColor: theme.bgElevated }]}
+            accessible={false}
             onPress={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -401,13 +408,20 @@ export function MomentListScreen({ navigation }: HomeScreenProps) {
         </Pressable>
       </Modal>
 
-      <Modal visible={showViewModal} animationType="fade" transparent>
+      <Modal
+        visible={showViewModal}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setShowViewModal(false)}
+      >
         <Pressable
+          accessible={false}
           style={[styles.sortBackdrop, { backgroundColor: theme.overlay }]}
           onPress={() => setShowViewModal(false)}
         >
           <Pressable
             style={[styles.sortSheet, { backgroundColor: theme.bgElevated }]}
+            accessible={false}
             onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.sortHeader}>
@@ -497,6 +511,8 @@ function HomeListChrome({ theme, topInset, hPad, isTablet, onOpenSort, onOpenVie
           { color: theme.text },
         ]}
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
       >
         Moments
       </Text>

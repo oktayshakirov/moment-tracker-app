@@ -11,6 +11,9 @@ struct WidgetSnapshotPayload: Decodable {
   let backgroundColor: String
   let backgroundImageName: String?
   let refreshIntervalSeconds: Int
+  /// For MomentClock. Missing in snapshots written by version 1.0.0.
+  let targetDateTime: String?
+  let displayUnit: String?
 
   private enum CodingKeys: String, CodingKey {
     case configured
@@ -24,6 +27,8 @@ struct WidgetSnapshotPayload: Decodable {
     case backgroundColor
     case backgroundImageName
     case refreshIntervalSeconds
+    case targetDateTime
+    case displayUnit
   }
 
   private struct NestedSnapshot: Decodable {
@@ -35,6 +40,8 @@ struct WidgetSnapshotPayload: Decodable {
     let backgroundColor: String
     let backgroundImageName: String?
     let refreshIntervalSeconds: Int
+    let targetDateTime: String?
+    let displayUnit: String?
   }
 
   init(from decoder: Decoder) throws {
@@ -51,6 +58,8 @@ struct WidgetSnapshotPayload: Decodable {
       backgroundColor = nested.backgroundColor
       backgroundImageName = nested.backgroundImageName
       refreshIntervalSeconds = nested.refreshIntervalSeconds
+      targetDateTime = nested.targetDateTime
+      displayUnit = nested.displayUnit
     } else {
       title = try c.decode(String.self, forKey: .title)
       primary = try c.decode(String.self, forKey: .primary)
@@ -60,6 +69,8 @@ struct WidgetSnapshotPayload: Decodable {
       backgroundColor = try c.decode(String.self, forKey: .backgroundColor)
       backgroundImageName = try c.decodeIfPresent(String.self, forKey: .backgroundImageName)
       refreshIntervalSeconds = try c.decode(Int.self, forKey: .refreshIntervalSeconds)
+      targetDateTime = try c.decodeIfPresent(String.self, forKey: .targetDateTime)
+      displayUnit = try c.decodeIfPresent(String.self, forKey: .displayUnit)
     }
   }
 }
@@ -85,7 +96,7 @@ enum WidgetSnapshotStorage {
     WidgetSnapshotPayload(
       configured: false,
       momentId: nil,
-      title: "Time Keeper",
+      title: "Moment Tracker",
       primary: "",
       primaryUnit: "",
       subLabel: "",
@@ -120,5 +131,7 @@ extension WidgetSnapshotPayload {
     self.backgroundColor = backgroundColor
     self.backgroundImageName = backgroundImageName
     self.refreshIntervalSeconds = refreshIntervalSeconds
+    self.targetDateTime = nil
+    self.displayUnit = nil
   }
 }

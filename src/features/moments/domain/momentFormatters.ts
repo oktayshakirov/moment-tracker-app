@@ -1,9 +1,15 @@
-import {
-  differenceInMonths,
-  differenceInYears,
-  intervalToDuration,
-} from "date-fns";
 import type { DisplayUnit, Moment, MomentMode } from "./moment";
+import {
+  countSpan,
+  splitSpan,
+  unitName,
+  type FixedDisplayUnit,
+} from "./momentSpan";
+
+export type { FixedDisplayUnit } from "./momentSpan";
+
+/** All a moment needs to be counted; the widget keeps only these two. */
+export type CountableMoment = Pick<Moment, "targetDateTime" | "displayUnit">;
 
 /** Past or present target → count up (since); future → countdown (until). */
 export function modeFromTargetDate(
@@ -13,22 +19,13 @@ export function modeFromTargetDate(
   return target.getTime() <= now.getTime() ? "since" : "until";
 }
 
-export function parseMomentDate(m: Moment): Date {
+export function parseMomentDate(m: CountableMoment): Date {
   return new Date(m.targetDateTime);
-}
-
-/** Signed ms from perspective of target vs now (positive = span to show). Uses live dates, not stored mode. */
-export function getMomentDeltaMs(m: Moment, now: Date = new Date()): number {
-  const target = parseMomentDate(m);
-  if (target.getTime() <= now.getTime()) {
-    return now.getTime() - target.getTime();
-  }
-  return target.getTime() - now.getTime();
 }
 
 /** UI label: target in past or now → "Since"; future → "Until". */
 export function formatSinceUntilLabel(
-  m: Moment,
+  m: CountableMoment,
   now: Date = new Date(),
 ): string {
   return modeFromTargetDate(parseMomentDate(m), now) === "since"
@@ -36,47 +33,16 @@ export function formatSinceUntilLabel(
     : "Until";
 }
 
-export type FixedDisplayUnit = Exclude<DisplayUnit, "auto">;
-
-function formatDisplayUnit(
-  ms: number,
-  unit: Exclude<FixedDisplayUnit, "months" | "years">,
-): string {
-  const abs = Math.abs(ms);
-  const sec = abs / 1000;
-  const sign = ms < 0 ? "−" : "";
-  const n = (v: number) => `${sign}${Math.floor(v).toLocaleString()}`;
-
-  switch (unit) {
-    case "seconds":
-      return n(sec);
-    case "minutes":
-      return n(sec / 60);
-    case "hours":
-      return n(sec / 3600);
-    case "days":
-      return n(sec / 86400);
-    case "weeks":
-      return n(sec / (86400 * 7));
-    default: {
-      const _exhaustive: never = unit;
-      return _exhaustive;
-    }
-  }
-}
-
-export function formatUnitLabel(unit: FixedDisplayUnit): string {
-  const labels: Record<FixedDisplayUnit, string> = {
-    seconds: "sec",
-    minutes: "min",
-    hours: "hrs",
-    days: "days",
-    weeks: "wks",
-    months: "mos",
-    years: "yrs",
+const SHORT_UNIT_NAMES: Record<FixedDisplayUnit, [one: string, many: string]> =
+  {
+    seconds: ["sec", "sec"],
+    minutes: ["min", "min"],
+    hours: ["hr", "hrs"],
+    days: ["day", "days"],
+    weeks: ["wk", "wks"],
+    months: ["mo", "mos"],
+    years: ["yr", "yrs"],
   };
-  return labels[unit];
-}
 
 export type DurationDisplayVariant = "compact" | "full";
 export type DurationRow = { value: string; unit: string };
@@ -85,35 +51,19 @@ function unitWord(n: number, singular: string, plural: string): string {
   return `${n.toLocaleString()} ${n === 1 ? singular : plural}`;
 }
 
-function orderedDurationParts(m: Moment, now: Date) {
+function orderedDurationParts(m: CountableMoment, now: Date) {
   const target = parseMomentDate(m);
   const start = target <= now ? target : now;
   const end = target <= now ? now : target;
-  const totalMs = end.getTime() - start.getTime();
-  const d = intervalToDuration({ start, end });
-  const years = d.years ?? 0;
-  const months = d.months ?? 0;
-  const daysTotal = d.days ?? 0;
-  const hours = d.hours ?? 0;
-  const minutes = d.minutes ?? 0;
-  const seconds = d.seconds ?? 0;
-  const weeks = Math.floor(daysTotal / 7);
-  const remDays = daysTotal % 7;
   return {
-    totalMs,
-    years,
-    months,
-    weeks,
-    days: remDays,
-    hours,
-    minutes,
-    seconds,
+    totalMs: end.getTime() - start.getTime(),
+    ...splitSpan(start, end),
   };
 }
 
 /** Calendar-based compound phrase for `displayUnit === 'auto'`. */
 export function formatAutoCompoundDuration(
-  m: Moment,
+  m: CountableMoment,
   now: Date,
   variant: DurationDisplayVariant,
 ): string {
@@ -164,40 +114,51 @@ export function formatAutoCompoundDuration(
   return pieces.slice(0, maxParts).join(" ");
 }
 
-export function formatDurationRows(m: Moment, now: Date = new Date()): DurationRow[] {
-  const { years, months, weeks, days, hours, minutes, seconds } =
-    orderedDurationParts(m, now);
-  const rows: DurationRow[] = [];
-  if (years > 0) rows.push({ value: years.toLocaleString(), unit: "Years" });
-  if (months > 0) rows.push({ value: months.toLocaleString(), unit: "Months" });
-  if (weeks > 0) rows.push({ value: weeks.toLocaleString(), unit: "Weeks" });
-  if (days > 0) rows.push({ value: days.toLocaleString(), unit: "Days" });
-  if (hours > 0) rows.push({ value: hours.toLocaleString(), unit: "Hours" });
-  if (minutes > 0) rows.push({ value: minutes.toLocaleString(), unit: "Minutes" });
-  if (seconds > 0) rows.push({ value: seconds.toLocaleString(), unit: "Seconds" });
-  return rows;
+const ROW_UNITS: FixedDisplayUnit[] = [
+  "years",
+  "months",
+  "weeks",
+  "days",
+  "hours",
+  "minutes",
+  "seconds",
+];
+
+export function formatDurationRows(
+  m: CountableMoment,
+  now: Date = new Date(),
+  units: FixedDisplayUnit[] = ROW_UNITS,
+): DurationRow[] {
+  const parts = orderedDurationParts(m, now);
+  return units
+    .filter((unit) => parts[unit] > 0)
+    .map((unit) => ({
+      value: parts[unit].toLocaleString(),
+      unit: unitName(unit, parts[unit]),
+    }));
 }
 
-/**
- * The span between a moment and now, in one fixed unit. Months and years differ
- * in length, so they are counted on the calendar: an average length would show
- * "0 yrs" on a first anniversary.
- */
+/** The span between a moment and now, in one fixed unit. */
 export function formatMomentInUnit(
-  m: Moment,
+  m: CountableMoment,
   now: Date,
   unit: FixedDisplayUnit,
 ): string {
-  if (unit === "months" || unit === "years") {
-    const count = unit === "months" ? differenceInMonths : differenceInYears;
-    return Math.abs(count(parseMomentDate(m), now)).toLocaleString();
-  }
-  return formatDisplayUnit(getMomentDeltaMs(m, now), unit);
+  return countSpan(parseMomentDate(m), now, unit).toLocaleString();
+}
+
+/** "Day" or "Days", to go with formatMomentInUnit. */
+export function formatMomentUnitName(
+  m: CountableMoment,
+  now: Date,
+  unit: FixedDisplayUnit,
+): string {
+  return unitName(unit, countSpan(parseMomentDate(m), now, unit));
 }
 
 /** Primary line for list/detail: compound words when auto, else numeric value only. */
 export function formatMomentPrimaryDisplay(
-  m: Moment,
+  m: CountableMoment,
   now: Date,
   variant: DurationDisplayVariant,
 ): string {
@@ -208,15 +169,19 @@ export function formatMomentPrimaryDisplay(
 }
 
 /** Short label for fixed units; `null` when automatic (label is embedded in primary). */
-export function formatMomentUnitLabel(m: Moment): string | null {
+export function formatMomentUnitLabel(
+  m: CountableMoment,
+  now: Date,
+): string | null {
   if (m.displayUnit === "auto") return null;
-  return formatUnitLabel(m.displayUnit);
+  const count = countSpan(parseMomentDate(m), now, m.displayUnit);
+  return SHORT_UNIT_NAMES[m.displayUnit][count === 1 ? 0 : 1];
 }
 
 /** Next fire time for live ticker based on display unit */
 export function getTickerIntervalMs(
   unit: DisplayUnit,
-  moment?: Moment,
+  moment?: CountableMoment,
 ): number {
   if (unit === "auto" && moment) {
     const now = new Date();

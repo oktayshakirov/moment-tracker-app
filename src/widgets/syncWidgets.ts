@@ -13,6 +13,7 @@ import { loadMomentSnapshot } from "./widgetSnapshotStore";
 import {
   buildMomentPayload,
   buildPlaceholderPayload,
+  recountPayload,
   type WidgetPayload,
 } from "./widgetSnapshot";
 
@@ -27,7 +28,7 @@ export async function resolveWidgetPayload(
 
   const cached = await loadMomentSnapshot(momentId);
   if (cached) {
-    return cached;
+    return recountPayload(cached);
   }
 
   const moment = await moments.getById(momentId);

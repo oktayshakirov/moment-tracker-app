@@ -43,7 +43,7 @@ export function MomentCard({ moment, onPress, variant = "big" }: Props) {
   }, [moment]);
 
   const primary = formatMomentPrimaryDisplay(moment, now, "compact");
-  const unitLabel = formatMomentUnitLabel(moment);
+  const unitLabel = formatMomentUnitLabel(moment, now);
   const sinceUntil = formatSinceUntilLabel(moment, now);
   const isAuto = moment.displayUnit === "auto";
   const split = splitLeadingNumber(primary);
@@ -229,7 +229,8 @@ const styles = StyleSheet.create({
     minHeight: 110,
   },
   glassPanel: {
-    ...StyleSheet.absoluteFillObject,
+    // In the normal flow, so the card grows with a two-line title
+    flexGrow: 1,
     borderRadius: radii.lg,
     overflow: "hidden",
   },
@@ -238,7 +239,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.45)",
   },
   glassPanelInner: {
-    flex: 1,
+    flexGrow: 1,
     padding: space.md,
     backgroundColor: "rgba(255,255,255,0.06)",
     justifyContent: "flex-end",

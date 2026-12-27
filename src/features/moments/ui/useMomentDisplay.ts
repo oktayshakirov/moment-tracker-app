@@ -25,7 +25,7 @@ export function useMomentDisplay(moment: Moment): MomentDisplay {
   }, [moment]);
 
   const primary = formatMomentPrimaryDisplay(moment, now, "compact");
-  const unitLabel = formatMomentUnitLabel(moment);
+  const unitLabel = formatMomentUnitLabel(moment, now);
   const sinceUntil = formatSinceUntilLabel(moment, now);
   const isAuto = moment.displayUnit === "auto";
   const split = splitLeadingNumber(primary);

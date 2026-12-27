@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -8,6 +8,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,6 +19,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { format } from "date-fns";
+import { usePreventRemove } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ColorPicker, {
@@ -52,6 +54,10 @@ import {
   ensureNotificationPermission,
   notificationsSupported,
 } from "@/features/reminders/notifications";
+import {
+  openExactAlarmSettings,
+  useRemindersArriveOnTime,
+} from "@/features/reminders/exactAlarms";
 import { syncMomentReminder } from "@/features/reminders/reminderScheduler";
 import { syncAllWidgets } from "@/widgets/syncWidgets";
 import { usePro } from "@/app/pro/ProContext";
@@ -133,6 +139,7 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
   const [displayUnit, setDisplayUnit] = useState<DisplayUnit>("auto");
   const [reminder, setReminder] = useState<Reminder | null>(null);
   const [showReminderModal, setShowReminderModal] = useState(false);
+  const reminderScrollRef = useRef<ScrollView>(null);
 
   const [catList, setCatList] = useState<
     Awaited<ReturnType<typeof categories.listAll>>
@@ -152,6 +159,45 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
   const [loadingOnlineResults, setLoadingOnlineResults] = useState(false);
   const [showColorPickerModal, setShowColorPickerModal] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // Leaving with changes asks first: on Android one swipe from the edge is
+  // enough to lose a whole typed moment.
+  const formState = JSON.stringify([
+    title.trim(),
+    date.getTime(),
+    categoryId,
+    imageValue,
+    accentColor,
+    displayUnit,
+    reminder,
+  ]);
+  const [untouched, setUntouched] = useState(momentId ? null : formState);
+  const [loaded, setLoaded] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (loaded && untouched === null) {
+    setUntouched(formState);
+  }
+  usePreventRemove(
+    untouched !== null && formState !== untouched && !saved,
+    ({ data }) => {
+      Alert.alert(
+        "Leave without saving?",
+        "Your changes to this moment will be lost.",
+        [
+          { text: "Keep editing", style: "cancel" },
+          {
+            text: "Leave",
+            style: "destructive",
+            onPress: () => navigation.dispatch(data.action),
+          },
+        ],
+      );
+    },
+  );
+  useEffect(() => {
+    if (saved) navigation.goBack();
+  }, [saved, navigation]);
+
   const uiAccent = theme.accent;
   const uiAccentButton = theme.accentButton;
   const previewAccent = accentColor;
@@ -190,6 +236,7 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
       setAccentColor(m.accentColor);
       setDisplayUnit(m.displayUnit);
       setReminder(m.reminder);
+      setLoaded(true);
     })();
   }, [momentId, moments]);
 
@@ -235,10 +282,10 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
         });
         savedId = created.id;
       }
-      const saved = savedId ? await moments.getById(savedId) : null;
-      if (saved) await syncMomentReminder(saved);
+      const stored = savedId ? await moments.getById(savedId) : null;
+      if (stored) await syncMomentReminder(stored);
       await syncAllWidgets(moments);
-      navigation.goBack();
+      setSaved(true);
     } catch (e) {
       Alert.alert(
         "Could not save",
@@ -257,7 +304,6 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
     reminder,
     momentId,
     moments,
-    navigation,
   ]);
 
   const pickGallery = async () => {
@@ -356,6 +402,7 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
     setImageValue(null);
   }, []);
 
+  const remindersArriveOnTime = useRemindersArriveOnTime();
   const reminderMode: ReminderMode = reminder?.kind ?? "off";
   const isAnniversary = modeFromTargetDate(date) === "since";
 
@@ -814,13 +861,20 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
           }}
         />
 
-        <Modal visible={showCategoryPicker} animationType="fade" transparent>
+        <Modal
+          visible={showCategoryPicker}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setShowCategoryPicker(false)}
+        >
           <Pressable
+            accessible={false}
             style={[styles.dateBackdrop, { backgroundColor: theme.bg }]}
             onPress={() => setShowCategoryPicker(false)}
           >
             <Pressable
               style={[styles.dateSheet, { backgroundColor: theme.bgElevated }]}
+              accessible={false}
               onPress={(e) => e.stopPropagation()}
             >
               <View style={styles.dateSheetHeader}>
@@ -1004,11 +1058,13 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
           transparent
         >
           <Pressable
+            accessible={false}
             style={[styles.dateBackdrop, { backgroundColor: theme.bg }]}
             onPress={() => setShowDatePicker(false)}
           >
             <Pressable
               style={[styles.dateSheet, { backgroundColor: theme.bgElevated }]}
+              accessible={false}
               onPress={(e) => e.stopPropagation()}
             >
               <View style={styles.dateSheetHeader}>
@@ -1048,11 +1104,13 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
           transparent
         >
           <Pressable
+            accessible={false}
             style={[styles.dateBackdrop, { backgroundColor: theme.bg }]}
             onPress={() => setShowTimePicker(false)}
           >
             <Pressable
               style={[styles.dateSheet, { backgroundColor: theme.bgElevated }]}
+              accessible={false}
               onPress={(e) => e.stopPropagation()}
             >
               <View style={styles.dateSheetHeader}>
@@ -1087,13 +1145,20 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
           </Pressable>
         </Modal>
 
-        <Modal visible={showDisplayUnitPicker} animationType="fade" transparent>
+        <Modal
+          visible={showDisplayUnitPicker}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setShowDisplayUnitPicker(false)}
+        >
           <Pressable
+            accessible={false}
             style={[styles.dateBackdrop, { backgroundColor: theme.bg }]}
             onPress={() => setShowDisplayUnitPicker(false)}
           >
             <Pressable
               style={[styles.dateSheet, { backgroundColor: theme.bgElevated }]}
+              accessible={false}
               onPress={(e) => e.stopPropagation()}
             >
               <View style={styles.dateSheetHeader}>
@@ -1149,13 +1214,28 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
           </Pressable>
         </Modal>
 
-        <Modal visible={showReminderModal} animationType="fade" transparent>
+        <Modal
+          visible={showReminderModal}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setShowReminderModal(false)}
+        >
+          <KeyboardAvoidingView
+            behavior="padding"
+            style={{ flex: 1 }}
+          >
           <Pressable
+            accessible={false}
             style={[styles.dateBackdrop, { backgroundColor: theme.bg }]}
             onPress={() => setShowReminderModal(false)}
           >
             <Pressable
-              style={[styles.dateSheet, { backgroundColor: theme.bgElevated }]}
+              style={[
+                styles.dateSheet,
+                styles.reminderSheet,
+                { backgroundColor: theme.bgElevated },
+              ]}
+              accessible={false}
               onPress={(e) => e.stopPropagation()}
             >
               <View style={styles.dateSheetHeader}>
@@ -1178,6 +1258,13 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
                 </Pressable>
               </View>
 
+              {/* Scrolls on small phones, and moves the message above the keyboard */}
+              <KeyboardDismissScrollView
+                ref={reminderScrollRef}
+                persistTaps="handled"
+                style={styles.reminderScroll}
+                showsVerticalScrollIndicator={false}
+              >
               {/* Mode selector */}
               <View style={styles.optionList}>
                 {(
@@ -1353,6 +1440,12 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
                     placeholder={title.trim() || "Moment name"}
                     placeholderTextColor={theme.textTertiary}
                     returnKeyType="done"
+                    onFocus={() =>
+                      setTimeout(
+                        () => reminderScrollRef.current?.scrollToEnd(),
+                        300,
+                      )
+                    }
                     style={[
                       styles.input,
                       {
@@ -1396,12 +1489,44 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
                   </Text>
                 </View>
               ) : null}
+
+              {reminder && !remindersArriveOnTime ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={openExactAlarmSettings}
+                  style={[
+                    styles.reminderHint,
+                    { borderColor: theme.separator },
+                  ]}
+                >
+                  <Ionicons name="time-outline" size={18} color="#FF9F0A" />
+                  <Text
+                    style={[
+                      styles.reminderHintText,
+                      { color: theme.textSecondary },
+                    ]}
+                  >
+                    Android may deliver this up to an hour late.{" "}
+                    <Text style={{ color: uiAccent, fontWeight: "600" }}>
+                      Allow exact times
+                    </Text>
+                  </Text>
+                </Pressable>
+              ) : null}
+              </KeyboardDismissScrollView>
             </Pressable>
           </Pressable>
+          </KeyboardAvoidingView>
         </Modal>
 
-        <Modal visible={showColorPickerModal} animationType="fade" transparent>
+        <Modal
+          visible={showColorPickerModal}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setShowColorPickerModal(false)}
+        >
           <Pressable
+            accessible={false}
             style={[styles.dateBackdrop, { backgroundColor: theme.bg }]}
             onPress={() => setShowColorPickerModal(false)}
           >
@@ -1413,6 +1538,7 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
                   maxHeight: windowHeight * 0.88,
                 },
               ]}
+              accessible={false}
               onPress={(e) => e.stopPropagation()}
             >
               <View style={styles.dateSheetHeader}>
@@ -1457,8 +1583,14 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
           </Pressable>
         </Modal>
 
-        <Modal visible={showOnlineImagePicker} animationType="fade" transparent>
+        <Modal
+          visible={showOnlineImagePicker}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setShowOnlineImagePicker(false)}
+        >
           <Pressable
+            accessible={false}
             style={[styles.dateBackdrop, { backgroundColor: theme.bg }]}
             onPress={() => setShowOnlineImagePicker(false)}
           >
@@ -1470,6 +1602,7 @@ export function MomentFormScreen({ navigation, route }: MomentFormScreenProps) {
                   maxHeight: windowHeight * 0.88,
                 },
               ]}
+              accessible={false}
               onPress={(e) => e.stopPropagation()}
             >
               <View style={styles.dateSheetHeader}>
@@ -1932,6 +2065,14 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: SHEET_MAX_WIDTH,
     alignSelf: "center",
+  },
+  reminderSheet: {
+    flexShrink: 1,
+    maxHeight: "92%",
+  },
+  reminderScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   dateSheetHeader: {
     flexDirection: "row",

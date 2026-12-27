@@ -124,7 +124,9 @@ export class MomentRepository {
       title: input.title ?? cur.title,
       targetDateTime: input.targetDateTime ?? cur.targetDateTime,
       mode: input.mode ?? cur.mode,
-      categoryId: input.categoryId ?? cur.categoryId,
+      // null means "no category", so only a missing value keeps the old one.
+      categoryId:
+        input.categoryId !== undefined ? input.categoryId : cur.categoryId,
       backgroundType: input.backgroundType ?? cur.backgroundType,
       backgroundValue: input.backgroundValue ?? cur.backgroundValue,
       accentColor: input.accentColor ?? cur.accentColor,

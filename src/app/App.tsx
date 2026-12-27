@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import Constants from "expo-constants";
-import { ThemeProvider } from "@/shared/theme/ThemeContext";
+import { ThemeProvider, useAppTheme } from "@/shared/theme/ThemeContext";
 import { AppDataProvider } from "./database/AppDataProvider";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { WidgetConfigureShell } from "@/widgets/WidgetConfigureShell";
@@ -64,14 +64,24 @@ function AppContent() {
   );
 }
 
+/** Without a colour here the area under the banner stays white on Android. */
+function ThemedRoot({ children }: { children: React.ReactNode }) {
+  const theme = useAppTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>{children}</View>
+  );
+}
+
 export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <ProProvider>
-            <AppContent />
-          </ProProvider>
+          <ThemedRoot>
+            <ProProvider>
+              <AppContent />
+            </ProProvider>
+          </ThemedRoot>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

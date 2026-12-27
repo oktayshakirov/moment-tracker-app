@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
 import { openAppDatabase } from '@/shared/persistence/db';
 import { CategoryRepository } from '@/features/categories/data/categoryRepository';
 import { MomentRepository } from '@/features/moments/data/momentRepository';
 import { syncAllWidgets } from '@/widgets/syncWidgets';
 import { syncAllReminders } from '@/features/reminders/reminderScheduler';
+import { remindersArriveOnTime } from '@/features/reminders/exactAlarms';
 
 export type AppRepositories = {
   categories: CategoryRepository;
@@ -33,6 +34,27 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  // The app often stays in memory for days, so the start above isn't enough.
+  useEffect(() => {
+    if (!repos) return;
+    let wasInBackground = false;
+    let wereOnTime = remindersArriveOnTime();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') {
+        wasInBackground = true;
+      } else if (state === 'active' && wasInBackground) {
+        wasInBackground = false;
+        void syncAllWidgets(repos.moments);
+        // Exact times were just allowed: plan the waiting reminders again,
+        // otherwise they keep the old, inexact alarm.
+        const onTime = remindersArriveOnTime();
+        if (onTime && !wereOnTime) void syncAllReminders(repos.moments);
+        wereOnTime = onTime;
+      }
+    });
+    return () => subscription.remove();
+  }, [repos]);
 
   if (!repos) {
     return (

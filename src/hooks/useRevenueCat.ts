@@ -7,6 +7,7 @@ import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 import {
   configureRevenueCat,
   getCustomerInfo,
+  canOpenPaywall,
   restorePurchases,
   hasProEntitlement,
   type RevenueCatError,
@@ -109,7 +110,7 @@ export function useRevenueCat(): UseRevenueCatResult {
   }, [isAvailable, fetchCustomerInfo]);
 
   const showPaywall = useCallback(async () => {
-    if (!isAvailable) return;
+    if (!isAvailable || !(await canOpenPaywall())) return;
     try {
       await RevenueCatUI.presentPaywallIfNeeded({
         requiredEntitlementIdentifier: ENTITLEMENT_PRO,
@@ -122,7 +123,7 @@ export function useRevenueCat(): UseRevenueCatResult {
   }, [isAvailable, fetchCustomerInfo]);
 
   const showPaywallIfNeeded = useCallback(async (): Promise<boolean> => {
-    if (!isAvailable) return false;
+    if (!isAvailable || !(await canOpenPaywall(true))) return false;
     try {
       const result = await RevenueCatUI.presentPaywallIfNeeded({
         requiredEntitlementIdentifier: ENTITLEMENT_PRO,
